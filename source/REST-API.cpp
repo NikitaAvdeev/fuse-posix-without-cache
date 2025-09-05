@@ -197,6 +197,8 @@ const std::vector<std::string>& rucio_list_servers(){
 
 std::vector<std::string> rucio_list_scopes(const std::string& short_server_name){
   auto found = scopes_cache.find(short_server_name);
+  if(NO_CACHE) found = scopes_cache.end();
+
   if(found == scopes_cache.end()) {
     auto conn_params = get_server_params(short_server_name);
     auto token_info = get_server_token(short_server_name);
@@ -229,8 +231,8 @@ std::vector<std::string> rucio_list_scopes(const std::string& short_server_name)
       tokenize_python_list(line, scopes);
     }
 
-    scopes_cache[short_server_name] = std::move(scopes);
-    return scopes_cache[short_server_name];
+    // scopes_cache[short_server_name] = std::move(scopes);
+    return scopes;
   } else {
     fastlog(DEBUG,"USING CACHE");
     return found->second;
@@ -261,6 +263,8 @@ std::vector<rucio_did> rucio_list_dids(const std::string& scope, const std::stri
   auto conn_params = get_server_params(short_server_name);
   auto key = short_server_name+scope;
   auto found = dids_cache.find(key);
+  if(NO_CACHE) found = dids_cache.end();
+
   if(found == dids_cache.end()) {
     auto headers = get_auth_headers(short_server_name);
 
@@ -288,8 +292,8 @@ std::vector<rucio_did> rucio_list_dids(const std::string& scope, const std::stri
       is_container_cache[short_server_name+scope+did.name] = did.type != rucio_data_type::rucio_file;
     }
 
-    dids_cache[key] = std::move(dids);
-    return dids_cache[key];
+    //dids_cache[key] = std::move(dids);
+    return dids;
   } else {
     fastlog(DEBUG,"USING CACHE");
     return found->second;
@@ -300,6 +304,8 @@ std::vector<rucio_did> rucio_list_container_dids(const std::string& scope, const
   auto conn_params = get_server_params(short_server_name);
   auto key = short_server_name+scope+container_name;
   auto found = container_dids_cache.find(key);
+  if(NO_CACHE) found = container_dids_cache.end();
+
   if(found == container_dids_cache.end()) {
 
     auto headers = get_auth_headers(short_server_name);
@@ -334,8 +340,8 @@ std::vector<rucio_did> rucio_list_container_dids(const std::string& scope, const
               (is_container_cache[short_server_name+scope+did.name])?"true":"false");
     }
 
-    container_dids_cache[key] = std::move(dids);
-    return container_dids_cache[key];
+    //container_dids_cache[key] = std::move(dids);
+    return dids;
   } else {
     fastlog(DEBUG,"USING CACHE");
     return found->second;
@@ -352,6 +358,7 @@ bool rucio_is_container(const std::string& path){
   auto scope = extract_scope(path);
   auto name = extract_name(path);
   auto found = is_container_cache.find(short_server_name+scope+name);
+  if(NO_CACHE) found = is_container_cache.end();
 
   if(found == is_container_cache.end()) {
     auto headers = get_auth_headers(short_server_name);
@@ -372,8 +379,8 @@ bool rucio_is_container(const std::string& path){
 
     curl_slist_free_all(headers);
 
-    is_container_cache[path] = curl_res.payload.front().find(R"("CONTAINER",)") != std::string::npos;
-    is_container_cache[path] |= curl_res.payload.front().find(R"("DATASET",)") != std::string::npos;
+    //is_container_cache[path] = curl_res.payload.front().find(R"("CONTAINER",)") != std::string::npos;
+    //is_container_cache[path] |= curl_res.payload.front().find(R"("DATASET",)") != std::string::npos;
     return is_container_cache[path];
   } else {
     fastlog(DEBUG,"USING CACHE");
@@ -389,8 +396,9 @@ bool rucio_is_file(const std::string& path){
   auto scope = extract_scope(path);
   auto name = extract_name(path);
   auto found = is_file_cache.find(short_server_name+scope+name);
+  if(NO_CACHE) found = is_file_cache.end();
 
-  if(found == is_container_cache.end()) {
+  if(found == is_container_cache.end()) {                    // <<<<<<<<<<<<< non e' sbagliato? CHECK
     auto headers = get_auth_headers(short_server_name);
 
     if (not headers) {
@@ -409,7 +417,7 @@ bool rucio_is_file(const std::string& path){
 
     curl_slist_free_all(headers);
 
-    is_file_cache[path] = curl_res.payload.front().find(R"("FILE",)") != std::string::npos;
+    //is_file_cache[path] = curl_res.payload.front().find(R"("FILE",)") != std::string::npos;
     return is_file_cache[path];
   } else {
     fastlog(DEBUG,"USING CACHE");
@@ -426,6 +434,7 @@ off_t rucio_get_size(const std::string& path){
   auto key = short_server_name+scope+name;
 
   auto cache_found = file_size_cache.find(key);
+  if(NO_CACHE) cache_found = file_size_cache.end();
 
   if(cache_found != file_size_cache.end()){
     return cache_found->second;
@@ -527,4 +536,3 @@ std::vector<std::string> rucio_get_replicas_metalinks(const std::string& path){
 
   return std::move(pfns);
 }
-
